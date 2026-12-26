@@ -1,5 +1,9 @@
 # Fire and Smoke Detection System
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-ef4444?style=for-the-badge)](https://nishakarcodes.github.io/fire-smoke-detection-system/)
+
+**🚀 Live Deployed App:** [https://nishakarcodes.github.io/fire-smoke-detection-system/](https://nishakarcodes.github.io/fire-smoke-detection-system/)
+
 **Minor Progressive Project** — Technocrats Institute of Technology and Science (TIT)
 
 - **Presented By:** Nishakar Kumar (`0192CS251098`) & Nishikant Patel (`0192CS251099`)
