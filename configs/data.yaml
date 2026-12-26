@@ -1,0 +1,13 @@
+# YOLOv8 Dataset Configuration — Fire and Smoke Detection System
+# Scope: visible-light camera, two classes (fire, smoke)
+# Update `path` to your local or Google Colab dataset folder.
+
+path: ../datasets/fire-smoke
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 2
+names:
+  0: fire
+  1: smoke

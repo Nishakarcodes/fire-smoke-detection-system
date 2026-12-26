@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Model weights & training runs
+models/*.pt
+models/*.onnx
+runs/
+*.pt
+
+# Generated outputs
+outputs/snapshots/*
+!outputs/snapshots/.gitkeep
+outputs/logs/*
+!outputs/logs/.gitkeep
+outputs/*.mp4
+outputs/*.png
+outputs/*.json
+
+# Datasets
+datasets/
+*.zip
+
+# IDE
+.vscode/
+.idea/

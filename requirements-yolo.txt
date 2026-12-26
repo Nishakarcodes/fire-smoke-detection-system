@@ -1,0 +1,8 @@
+# Full AI/ML + OpenCV dependencies for YOLOv8n training & real-time local inference
+# Note: Python 3.10 - 3.12 is recommended for PyTorch + Ultralytics YOLOv8 wheels.
+-r requirements.txt
+ultralytics>=8.3.0
+opencv-python>=4.9.0
+matplotlib>=3.8.0
+pytest>=8.0.0
+# roboflow>=1.1.0

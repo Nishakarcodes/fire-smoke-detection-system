@@ -1,0 +1,10 @@
+# Streamlit Community Cloud / Render / Cloud Deployment dependencies
+# Kept lightweight so it deploys cleanly on any free cloud tier including Python 3.11-3.14.
+# For local/GPU YOLOv8 training & inference, see requirements-yolo.txt.
+numpy>=1.26.0
+pillow>=10.0.0
+pandas>=2.0.0
+plotly>=5.20.0
+requests>=2.31.0
+streamlit>=1.36.0
+python-dotenv>=1.0.0

@@ -1,0 +1,4 @@
+# Optional dependencies for the Streamlit monitoring dashboard
+-r requirements.txt
+streamlit>=1.36.0
+Pillow>=10.0.0

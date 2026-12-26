@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fire & Smoke Detection System — TIT Minor Project</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --fire: #ef4444;
+      --fire-soft: #f29b91;
+      --smoke: #60a5fa;
+      --smoke-soft: #9cb6e0;
+      --safe: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b 0%, var(--bg) 42%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--fire);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    h1 { margin: 0 0 6px; font-size: clamp(1.4rem, 2.5vw, 2rem); letter-spacing: -0.02em; }
+    .subtitle { color: #cbd5e1; font-size: 0.92rem; margin: 0; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(234, 88, 12, 0.2);
+      border: 1px solid rgba(251, 146, 60, 0.4);
+      color: #fed7aa;
+    }
+    .pipeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .step {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      color: #e2e8f0;
+    }
+    .step.highlight { border-color: var(--fire); color: #fca5a5; font-weight: 600; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { background: var(--card); color: #fff; }
+    .tab-btn.active { background: #dc2626; border-color: #ef4444; color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 18px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid, .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 1.05rem; }
+    .canvas-wrap {
+      position: relative;
+      background: #020617;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      min-height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .canvas-wrap.alarm {
+      border-color: var(--fire);
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.55);
+    }
+    canvas { width: 100%; height: auto; display: block; }
+    video { display: none; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+    }
+    button.btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: #fff;
+      background: #dc2626;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button.btn:hover { opacity: 0.92; }
+    button.btn:active { transform: translateY(1px); }
+    button.btn.secondary { background: #334155; }
+    button.btn.blue { background: #2563eb; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    label.inline {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+    .status-pill {
+      display: block;
+      text-align: center;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      letter-spacing: 0.02em;
+    }
+    .status-safe { background: rgba(34, 197, 94, 0.18); border: 1px solid rgba(34,197,94,0.35); color: #4ade80; }
+    .status-warn { background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245,158,11,0.35); color: #fbbf24; }
+    .status-alarm { background: rgba(239, 68, 68, 0.25); border: 1px solid rgba(239,68,68,0.6); color: #fca5a5; }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .stat-row:last-of-type { border-bottom: none; }
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      overflow: hidden;
+      margin: 6px 0 12px;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      transition: width 0.2s;
+    }
+    .log-list { max-height: 220px; overflow-y: auto; margin-top: 8px; }
+    .log-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 0.83rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: #cbd5e1; background: #0f172a; font-weight: 600; }
+    .file-drop {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      background: #0f172a;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+    .note {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      margin-bottom: 14px;
+    }
+    footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    footer a { color: #93c5fd; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .ref-list { margin: 0; padding-left: 18px; color: #cbd5e1; font-size: 0.87rem; }
+    .ref-list li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div>
+          <h1>🔥 Fire and Smoke Detection System</h1>
+          <p class="subtitle">
+            Minor Progressive Project · <strong>Technocrats Institute of Technology and Science (TIT)</strong><br />
+            Presented by <strong>Nishakar Kumar</strong> (0192CS251098) &amp; <strong>Nishikant Patel</strong> (0192CS251099) ·
+            Guided by <strong>Prof. Sana Khan</strong>
+          </p>
+        </div>
+        <span class="badge">Live Browser Demo (Heuristic Fallback) · Full YOLOv8n Code in Repo</span>
+      </div>
+      <div class="pipeline">
+        <span class="step">1. Video Input</span><span>→</span>
+        <span class="step">2. Pre-process (Resize)</span><span>→</span>
+        <span class="step highlight">3. YOLOv8 Model (Browser Demo)</span><span>→</span>
+        <span class="step">4. Verify (5 Frames)</span><span>→</span>
+        <span class="step">5. Alert (Buzzer + Snapshot + Telegram)</span>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="live">📹 Live Camera</button>
+      <button class="tab-btn" data-tab="image">🖼️ Image Test</button>
+      <button class="tab-btn" data-tab="sim">🎞️ 5-Frame Simulator</button>
+      <button class="tab-btn" data-tab="alerts">🚨 Alert Log</button>
+      <button class="tab-btn" data-tab="report">📊 Results &amp; Report</button>
+    </div>
+
+    <!-- TAB 1: LIVE CAMERA -->
+    <section id="tab-live" class="tab-panel active">
+      <div class="grid">
+        <div class="card">
+          <div id="canvasWrap" class="canvas-wrap">
+            <video id="video" playsinline muted></video>
+            <canvas id="canvas" width="640" height="360"></canvas>
+          </div>
+          <div class="controls">
+            <button id="startBtn" class="btn">Start Webcam</button>
+            <button id="stopBtn" class="btn secondary" disabled>Stop</button>
+            <button id="simBtn" class="btn blue">Run Fire/Smoke Simulation</button>
+            <button id="snapBtn" class="btn secondary">Save Snapshot</button>
+            <label class="inline"><input type="checkbox" id="buzzerToggle" checked /> Audio Buzzer</label>
+            <label class="inline">
+              Verify: <strong id="reqVal">5</strong> frames
+              <input type="range" id="reqFrames" min="1" max="12" value="5" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div id="statusPill" class="status-pill status-safe">STATUS: SAFE (0/5)</div>
+          <div style="font-size:0.8rem;color:#94a3b8;display:flex;justify-content:space-between;">
+            <span>Verification Progress</span>
+            <span id="streakLabel">0 / 5</span>
+          </div>
+          <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+          <div class="stat-row"><span>Detected Classes</span><strong id="classesStat">None</strong></div>
+          <div class="stat-row"><span>Max Confidence</span><strong id="confStat">0.00</strong></div>
+          <div class="stat-row"><span>Frame Rate (FPS)</span><strong id="fpsStat">0.0</strong></div>
+          <div class="stat-row"><span>Alerts Triggered</span><strong id="alertsStat">0</strong></div>
+          <h3 style="margin-top:14px;">Recent Alerts</h3>
+          <div id="logListMini" class="log-list">
+            <div class="log-item" style="color:#94a3b8;">No alerts triggered yet. Start webcam or run simulation.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: IMAGE TEST -->
+    <section id="tab-image" class="tab-panel">
+      <div class="card">
+        <h2>Test on Any Image or Built-In Sample Frame</h2>
+        <div class="note">
+          Uses the lightweight pixel-heuristic fallback in the browser (like Chen et al., 2004). For real deep-learning inference on visible-light photos, train <code>models/best.pt</code> with the Colab notebook in the repository.
+        </div>
+        <div class="controls" style="margin-bottom:14px;">
+          <input id="fileInput" type="file" accept="image/*" />
+          <button id="sampleHazardBtn" class="btn">Load Fire &amp; Smoke Sample</button>
+          <button id="sampleSafeBtn" class="btn secondary">Load Safe Room Sample</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h3>Detection Output</h3>
+            <div class="canvas-wrap"><canvas id="imgCanvas" width="640" height="360"></canvas></div>
+          </div>
+          <div>
+            <h3>Detection Summary</h3>
+            <div id="imgResultPill" class="status-pill status-safe">Upload an image or load a sample</div>
+            <table id="imgTable">
+              <thead><tr><th>Class</th><th>Confidence</th><th>Bounding Box (x1, y1, x2, y2)</th></tr></thead>
+              <tbody><tr><td colspan="3" style="color:#94a3b8;">Waiting for input…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 5-FRAME SIMULATOR -->
+    <section id="tab-sim" class="tab-panel">
+      <div class="card">
+        <h2>Consecutive-Frame Verification Timeline (Slide 5 &amp; Slide 7)</h2>
+        <p style="color:#cbd5e1;font-size:0.9rem;margin-top:0;">
+          Runs a 15-frame scenario (<strong>Frames 0–2 Safe → Frames 3–11 Fire &amp; Smoke → Frames 12–14 Safe</strong>) to show why an alert fires only after <strong>N consecutive positive frames</strong> (default: 5).
+        </p>
+        <div class="controls" style="margin-bottom:14px;">
+          <button id="runTimelineBtn" class="btn">▶ Run 15-Frame Verification Test</button>
+          <span id="timelineSummary" style="font-size:0.88rem;color:#cbd5e1;"></span>
+        </div>
+        <canvas id="timelineCanvas" width="960" height="240" style="background:#0f172a;border:1px solid var(--border);border-radius:10px;margin-bottom:14px;"></canvas>
+        <div style="overflow-x:auto;">
+          <table id="timelineTable">
+            <thead><tr><th>Frame</th><th>Scene</th><th>Detected</th><th>Streak</th><th>Alarm Active</th><th>Alert</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ALERT LOG -->
+    <section id="tab-alerts" class="tab-panel">
+      <div class="card">
+        <div class="header-top" style="margin-bottom:12px;">
+          <h2 style="margin:0;">Alert Log &amp; Snapshot Export</h2>
+          <div class="controls" style="margin:0;">
+            <button id="exportCsvBtn" class="btn blue">Export CSV</button>
+            <button id="clearLogBtn" class="btn secondary">Clear Log</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="alertsTable">
+            <thead><tr><th>#</th><th>Time</th><th>Source</th><th>Classes</th><th>Max Conf</th><th>Streak</th></tr></thead>
+            <tbody><tr><td colspan="6" style="color:#94a3b8;">No alerts recorded yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: RESULTS & REPORT -->
+    <section id="tab-report" class="tab-panel">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>Evaluation Metrics (PPT Slide 8)</h2>
+        <div class="note">
+          Sample values from Presentation Slide 8 — replace with your actual trained YOLOv8n evaluation output after running <code>scripts/evaluate.py</code> or the Google Colab notebook.
+        </div>
+        <canvas id="metricsCanvas" width="840" height="310" style="background:#0f172a;border:1px solid var(--border);border-radius:10px;max-width:860px;margin:0 auto;"></canvas>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="card">
+          <h3>Literature Review (Slide 4)</h3>
+          <table>
+            <thead><tr><th>Work</th><th>Method</th><th>Limitation</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Chen et al., 2004</strong></td><td>Colour rules on flame pixels</td><td>Fire-coloured objects fool it</td></tr>
+              <tr><td><strong>Töreyin et al., 2006</strong></td><td>Motion and wavelet analysis</td><td>Affected by lighting</td></tr>
+              <tr><td><strong>Muhammad et al., 2018</strong></td><td>CNN on surveillance video</td><td>No location of fire</td></tr>
+              <tr><td><strong>Venâncio et al., 2022</strong></td><td>Deep detectors, D-Fire dataset</td><td>Small, far smoke is hard</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Technologies Used (Slide 6)</h3>
+          <table>
+            <thead><tr><th>Area</th><th>Tools</th></tr></thead>
+            <tbody>
+              <tr><td><strong>AI / ML</strong></td><td>YOLOv8, PyTorch</td></tr>
+              <tr><td><strong>Computer Vision</strong></td><td>OpenCV, NumPy</td></tr>
+              <tr><td><strong>Language</strong></td><td>Python</td></tr>
+              <tr><td><strong>Training</strong></td><td>Google Colab, Roboflow</td></tr>
+              <tr><td><strong>Alerts</strong></td><td>Telegram Bot, Buzzer</td></tr>
+              <tr><td><strong>Hardware</strong></td><td>Webcam / IP camera</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Limitations &amp; Future Scope (Slides 8 &amp; 9)</h3>
+          <ul class="ref-list">
+            <li><strong>Limitations:</strong> Steam, sunsets, and warm lighting can look like smoke/fire; small or distant smoke is harder to detect.</li>
+            <li><strong>Next Step 1:</strong> Expand dataset with more night-time and outdoor scenes.</li>
+            <li><strong>Next Step 2:</strong> Deploy on <strong>Raspberry Pi</strong> (ONNX + GPIO buzzer) and add a phone companion app.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>References (Slide 10)</h3>
+          <ol class="ref-list">
+            <li>T.-H. Chen et al., "An early fire-detection method based on image processing," IEEE ICIP, 2004.</li>
+            <li>B. U. Töreyin et al., "Computer vision based method for real-time fire and flame detection," Pattern Recognition Letters, 2006.</li>
+            <li>K. Muhammad et al., "Convolutional neural networks based fire detection in surveillance videos," IEEE Access, 2018.</li>
+            <li>P. V. A. de Venâncio et al., "An automatic fire detection system based on deep convolutional neural networks for low-power, resource-constrained devices," Neural Computing and Applications, 2022.</li>
+            <li>G. Jocher et al., "Ultralytics YOLOv8," 2023.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>TIT Minor Progressive Project · Fire &amp; Smoke Detection System</span>
+      <span>Full Python / YOLOv8n / OpenCV / Streamlit / Colab source on <a href="https://github.com/Nishakarcodes/fire-smoke-detection-system" target="_blank" rel="noopener">GitHub</a></span>
+    </footer>
+  </div>
+
+  <script>
+    // ---- Tab navigation ----
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "report") drawMetricsChart();
+      });
+    });
+
+    // ---- Shared state ----
+    const alertRecords = [];
+    const reqFramesInput = document.getElementById("reqFrames");
+    const reqVal = document.getElementById("reqVal");
+    const buzzerToggle = document.getElementById("buzzerToggle");
+
+    function getReqFrames() { return parseInt(reqFramesInput.value, 10) || 5; }
+
+    function playBuzzer() {
+      if (!buzzerToggle.checked) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ac = new AudioCtx();
+        [1800, 2350, 1800].forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.frequency.value = freq;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(ac.currentTime + i * 0.19);
+          osc.stop(ac.currentTime + i * 0.19 + 0.14);
+        });
+      } catch (_) {}
+    }
+
+    function recordAlert(source, labels, conf, streakCount) {
+      const rec = {
+        id: alertRecords.length + 1,
+        time: new Date().toLocaleTimeString(),
+        source,
+        classes: labels.map((l) => l.toUpperCase()).join(", "),
+        conf: conf.toFixed(2),
+        streak: streakCount,
+      };
+      alertRecords.unshift(rec);
+      document.getElementById("alertsStat").textContent = String(alertRecords.length);
+
+      const mini = document.getElementById("logListMini");
+      mini.innerHTML = alertRecords.slice(0, 8).map(
+        (r) => `<div class="log-item"><strong style="color:#f87171;">🚨 ALERT #${r.id}</strong> · ${r.time}<br/>${r.source} · ${r.classes} · conf=${r.conf} · streak=${r.streak}</div>`
+      ).join("");
+
+      const tbody = document.querySelector("#alertsTable tbody");
+      tbody.innerHTML = alertRecords.map(
+        (r) => `<tr><td>${r.id}</td><td>${r.time}</td><td>${r.source}</td><td>${r.classes}</td><td>${r.conf}</td><td>${r.streak}</td></tr>`
+      ).join("");
+      playBuzzer();
+    }
+
+    document.getElementById("clearLogBtn").addEventListener("click", () => {
+      alertRecords.length = 0;
+      document.getElementById("alertsStat").textContent = "0";
+      document.getElementById("logListMini").innerHTML = `<div class="log-item" style="color:#94a3b8;">Log cleared.</div>`;
+      document.querySelector("#alertsTable tbody").innerHTML = `<tr><td colspan="6" style="color:#94a3b8;">No alerts recorded yet.</td></tr>`;
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = [["ID", "Time", "Source", "Classes", "MaxConf", "Streak"]];
+      alertRecords.forEach((r) => rows.push([r.id, r.time, r.source, `"${r.classes}"`, r.conf, r.streak]));
+      const csv = rows.map((r) => r.join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "fire_smoke_alerts.csv";
+      a.click();
+    });
+
+    // ---- Shared synthetic frame generator & pixel-heuristic detector ----
+    function drawSyntheticScene(targetCtx, w, h, hasHazard, step = 0) {
+      targetCtx.fillStyle = "#242c3a";
+      targetCtx.fillRect(0, 0, w, h);
+      targetCtx.fillStyle = "#373230";
+      targetCtx.fillRect(0, h - 90, w, 90);
+      targetCtx.strokeStyle = "#5a524e";
+      targetCtx.lineWidth = 3;
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, h - 90);
+      targetCtx.lineTo(w, h - 90);
+      targetCtx.stroke();
+
+      if (hasHazard) {
+        const cx = w / 2 + Math.sin(step * 0.9) * 10;
+        const baseY = h - 90;
+        const sx = cx + 24 + step * 3;
+        const sy = baseY - 115 - step * 4;
+        targetCtx.fillStyle = "#9ea2a6";
+        [[-26, 8, 34], [0, -10, 44], [28, 4, 36], [12, -32, 32]].forEach(([dx, dy, rad]) => {
+          targetCtx.beginPath();
+          targetCtx.arc(sx + dx, sy + dy, rad, 0, Math.PI * 2);
+          targetCtx.fill();
+        });
+
+        const fh = 86 + (step % 3) * 14;
+        const fw = 42 + (step % 2) * 8;
+        targetCtx.fillStyle = "#f05218";
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx - fw, baseY);
+        targetCtx.lineTo(cx - fw / 2, baseY - fh / 2);
+        targetCtx.lineTo(cx, baseY - fh);
+        targetCtx.lineTo(cx + fw / 2, baseY - fh / 2);
+        targetCtx.lineTo(cx + fw, baseY);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        targetCtx.fillStyle = "#ffc832";
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx - fw / 2, baseY);
+        targetCtx.lineTo(cx, baseY - fh * 0.65);
+        targetCtx.lineTo(cx + fw / 2, baseY);
+        targetCtx.closePath();
+        targetCtx.fill();
+      }
+    }
+
+    function detectOnCanvas(targetCtx, w, h) {
+      const data = targetCtx.getImageData(0, 0, w, h).data;
+      let fireCount = 0, fx1 = w, fy1 = h, fx2 = 0, fy2 = 0;
+      let smokeCount = 0, sx1 = w, sy1 = h, sx2 = 0, sy2 = 0;
+
+      for (let y = 0; y < h; y += 2) {
+        for (let x = 0; x < w; x += 2) {
+          const i = (y * w + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          if (r >= 200 && g >= 80 && b <= 140 && r >= g && (r - b) >= 85) {
+            fireCount += 4;
+            if (x < fx1) fx1 = x;
+            if (y < fy1) fy1 = y;
+            if (x > fx2) fx2 = x;
+            if (y > fy2) fy2 = y;
+          } else {
+            const mx = Math.max(r, g, b);
+            const mn = Math.min(r, g, b);
+            if (mx >= 120 && mx <= 215 && mn >= 105 && (mx - mn) <= 22) {
+              smokeCount += 4;
+              if (x < sx1) sx1 = x;
+              if (y < sy1) sy1 = y;
+              if (x > sx2) sx2 = x;
+              if (y > sy2) sy2 = y;
+            }
+          }
+        }
+      }
+
+      const total = w * h;
+      const dets = [];
+      if (fireCount >= 350) {
+        dets.push({ label: "fire", conf: Math.min(0.95, 0.45 + (fireCount / total) * 12), box: [fx1, fy1, fx2, fy2] });
+      }
+      if (smokeCount >= 900 && smokeCount / total < 0.65) {
+        dets.push({ label: "smoke", conf: Math.min(0.88, 0.42 + (smokeCount / total) * 4), box: [sx1, sy1, sx2, sy2] });
+      }
+      return dets;
+    }
+
+    function drawBoxes(targetCtx, dets) {
+      dets.forEach((d) => {
+        const [x1, y1, x2, y2] = d.box;
+        const color = d.label === "fire" ? "#ef4444" : "#60a5fa";
+        targetCtx.strokeStyle = color;
+        targetCtx.lineWidth = 3;
+        targetCtx.strokeRect(x1, y1, Math.max(4, x2 - x1), Math.max(4, y2 - y1));
+        const tag = `${d.label.toUpperCase()} ${d.conf.toFixed(2)}`;
+        targetCtx.fillStyle = color;
+        targetCtx.fillRect(x1, Math.max(0, y1 - 22), tag.length * 8.4 + 10, 22);
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.font = "700 13px sans-serif";
+        targetCtx.fillText(tag, x1 + 5, Math.max(15, y1 - 6));
+      });
+    }
+
+    // ---- Tab 1: Live Camera & Simulation ----
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const canvasWrap = document.getElementById("canvasWrap");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const simBtn = document.getElementById("simBtn");
+    const snapBtn = document.getElementById("snapBtn");
+
+    let stream = null, rafId = null, simTimer = null;
+    let streak = 0, lastAlertMs = 0, lastTick = performance.now(), emaFps = 0;
+
+    function drawIdle() {
+      ctx.fillStyle = "#0b1120";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 17px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Click 'Start Webcam' or 'Run Fire/Smoke Simulation'", canvas.width / 2, canvas.height / 2);
+      ctx.textAlign = "left";
+    }
+    drawIdle();
+
+    function updateLiveUI(dets, isAlarm) {
+      const req = getReqFrames();
+      const maxConf = dets.length ? Math.max(...dets.map((d) => d.conf)) : 0;
+      document.getElementById("streakLabel").textContent = `${streak} / ${req}`;
+      document.getElementById("progressFill").style.width = `${Math.min(100, (streak / req) * 100)}%`;
+      document.getElementById("classesStat").textContent = dets.length ? dets.map((d) => d.label.toUpperCase()).join(", ") : "None";
+      document.getElementById("confStat").textContent = maxConf.toFixed(2);
+      document.getElementById("fpsStat").textContent = emaFps.toFixed(1);
+
+      canvasWrap.classList.toggle("alarm", isAlarm);
+      const pill = document.getElementById("statusPill");
+      if (isAlarm) {
+        pill.className = "status-pill status-alarm";
+        pill.textContent = `ALERT! ${dets.map((d) => d.label.toUpperCase()).join("/")} (${streak}/${req})`;
+      } else if (dets.length) {
+        pill.className = "status-pill status-warn";
+        pill.textContent = `VERIFYING (${streak}/${req})`;
+      } else {
+        pill.className = "status-pill status-safe";
+        pill.textContent = `SAFE (0/${req})`;
+      }
+    }
+
+    reqFramesInput.addEventListener("input", () => {
+      reqVal.textContent = reqFramesInput.value;
+      updateLiveUI([], false);
+    });
+
+    function processLiveFrame(sourceName) {
+      const now = performance.now();
+      const instFps = 1000 / Math.max(1, now - lastTick);
+      emaFps = emaFps ? emaFps * 0.85 + instFps * 0.15 : instFps;
+      lastTick = now;
+
+      const dets = detectOnCanvas(ctx, canvas.width, canvas.height);
+      const req = getReqFrames();
+      streak = dets.length ? streak + 1 : 0;
+      const isAlarm = streak >= req;
+      drawBoxes(ctx, dets);
+
+      if (isAlarm && now - lastAlertMs > 8000) {
+        lastAlertMs = now;
+        recordAlert(sourceName, dets.map((d) => d.label), Math.max(...dets.map((d) => d.conf)), streak);
+      }
+      updateLiveUI(dets, isAlarm);
+    }
+
+    function stopAll() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (simTimer) { clearInterval(simTimer); simTimer = null; }
+      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    }
+
+    startBtn.addEventListener("click", async () => {
+      stopAll();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+        streak = 0; lastAlertMs = 0;
+        startBtn.disabled = true; stopBtn.disabled = false;
+        const loop = () => {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          processLiveFrame("Webcam");
+          rafId = requestAnimationFrame(loop);
+        };
+        loop();
+      } catch (err) {
+        alert("Webcam unavailable: " + err.message + "\nClick 'Run Fire/Smoke Simulation' to demo right away.");
+      }
+    });
+
+    stopBtn.addEventListener("click", stopAll);
+
+    simBtn.addEventListener("click", () => {
+      stopAll();
+      let f = 0;
+      streak = 0; lastAlertMs = 0;
+      stopBtn.disabled = false;
+      simTimer = setInterval(() => {
+        drawSyntheticScene(ctx, canvas.width, canvas.height, f >= 3 && f <= 13, Math.max(0, f - 3));
+        ctx.fillStyle = "rgba(15,23,42,0.78)";
+        ctx.fillRect(8, 8, 150, 26);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "600 13px sans-serif";
+        ctx.fillText(`SIM FRAME: ${f} / 16`, 16, 26);
+        processLiveFrame("Simulation");
+        f += 1;
+        if (f > 16) stopAll();
+      }, 300);
+    });
+
+    snapBtn.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = `fire_smoke_snapshot_${Date.now()}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    // ---- Tab 2: Image Upload & Sample Test ----
+    const imgCanvas = document.getElementById("imgCanvas");
+    const imgCtx = imgCanvas.getContext("2d", { willReadFrequently: true });
+    drawSyntheticScene(imgCtx, imgCanvas.width, imgCanvas.height, true, 3);
+
+    function analyzeImageCanvas(labelName) {
+      const dets = detectOnCanvas(imgCtx, imgCanvas.width, imgCanvas.height);
+      drawBoxes(imgCtx, dets);
+      const pill = document.getElementById("imgResultPill");
+      const tbody = document.querySelector("#imgTable tbody");
+      if (dets.length) {
+        pill.className = "status-pill status-alarm";
+        pill.textContent = `DETECTED: ${dets.map((d) => d.label.toUpperCase()).join(", ")} (${labelName})`;
+        tbody.innerHTML = dets.map(
+          (d) => `<tr><td><strong>${d.label.toUpperCase()}</strong></td><td>${d.conf.toFixed(2)}</td><td>[${d.box.join(", ")}]</td></tr>`
+        ).join("");
+      } else {
+        pill.className = "status-pill status-safe";
+        pill.textContent = `SAFE — No fire or smoke detected (${labelName})`;
+        tbody.innerHTML = `<tr><td colspan="3" style="color:#4ade80;">No hazard regions found above threshold.</td></tr>`;
+      }
+    }
+    analyzeImageCanvas("Built-in Sample");
+
+    document.getElementById("sampleHazardBtn").addEventListener("click", () => {
+      drawSyntheticScene(imgCtx, imgCanvas.width, imgCanvas.height, true, 3);
+      analyzeImageCanvas("Fire & Smoke Sample");
+    });
+    document.getElementById("sampleSafeBtn").addEventListener("click", () => {
+      drawSyntheticScene(imgCtx, imgCanvas.width, imgCanvas.height, false, 0);
+      analyzeImageCanvas("Safe Room Sample");
+    });
+    document.getElementById("fileInput").addEventListener("change", (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        imgCtx.clearRect(0, 0, imgCanvas.width, imgCanvas.height);
+        imgCtx.drawImage(img, 0, 0, imgCanvas.width, imgCanvas.height);
+        analyzeImageCanvas(file.name);
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    // ---- Tab 3: 15-Frame Verification Timeline ----
+    function runTimeline() {
+      const off = document.createElement("canvas");
+      off.width = 640; off.height = 360;
+      const octx = off.getContext("2d", { willReadFrequently: true });
+      const req = getReqFrames();
+      let s = 0, triggered = false, alertIdx = null;
+      const points = [];
+      const tbody = document.querySelector("#timelineTable tbody");
+      const rows = [];
+
+      for (let i = 0; i < 15; i++) {
+        const hazard = i >= 3 && i <= 11;
+        drawSyntheticScene(octx, 640, 360, hazard, Math.max(0, i - 3));
+        const dets = detectOnCanvas(octx, 640, 360);
+        s = dets.length ? s + 1 : 0;
+        const active = s >= req;
+        let fired = "";
+        if (active && !triggered) {
+          triggered = true;
+          alertIdx = i;
+          fired = "🚨 FIRED";
+        }
+        points.push(s);
+        rows.push(
+          `<tr><td>${i}</td><td>${hazard ? "Fire + Smoke" : "Safe"}</td><td>${dets.map((d) => d.label).join(", ") || "none"}</td><td>${s}/${req}</td><td>${active ? "YES" : "no"}</td><td style="color:#f87171;font-weight:700;">${fired}</td></tr>`
+        );
+      }
+      tbody.innerHTML = rows.join("");
+      document.getElementById("timelineSummary").innerHTML = alertIdx !== null
+        ? `<strong style="color:#4ade80;">Alert triggered on Frame ${alertIdx}</strong> (${req} consecutive frames verified)`
+        : `No alert triggered (threshold=${req} frames)`;
+
+      // Draw timeline chart
+      const tc = document.getElementById("timelineCanvas");
+      const tctx = tc.getContext("2d");
+      tctx.clearRect(0, 0, tc.width, tc.height);
+      const padL = 50, padR = 25, padT = 26, padB = 38;
+      const pw = tc.width - padL - padR, ph = tc.height - padT - padB;
+      const maxY = Math.max(req + 2, ...points, 6);
+
+      // Grid
+      tctx.strokeStyle = "#334155";
+      tctx.lineWidth = 1;
+      for (let y = 0; y <= maxY; y += 2) {
+        const py = padT + ph - (y / maxY) * ph;
+        tctx.beginPath(); tctx.moveTo(padL, py); tctx.lineTo(tc.width - padR, py); tctx.stroke();
+        tctx.fillStyle = "#94a3b8"; tctx.font = "12px sans-serif";
+        tctx.fillText(String(y), 24, py + 4);
+      }
+
+      // Threshold dashed line
+      const ty = padT + ph - (req / maxY) * ph;
+      tctx.save();
+      tctx.setLineDash([7, 5]);
+      tctx.strokeStyle = "#fbbf24";
+      tctx.lineWidth = 2;
+      tctx.beginPath(); tctx.moveTo(padL, ty); tctx.lineTo(tc.width - padR, ty); tctx.stroke();
+      tctx.restore();
+      tctx.fillStyle = "#fbbf24"; tctx.font = "600 12px sans-serif";
+      tctx.fillText(`Alert threshold (${req} frames)`, padL + 8, ty - 7);
+
+      // Line series
+      tctx.strokeStyle = "#ef4444";
+      tctx.lineWidth = 3;
+      tctx.beginPath();
+      points.forEach((val, idx) => {
+        const px = padL + (idx / 14) * pw;
+        const py = padT + ph - (val / maxY) * ph;
+        if (idx === 0) tctx.moveTo(px, py); else tctx.lineTo(px, py);
+      });
+      tctx.stroke();
+
+      points.forEach((val, idx) => {
+        const px = padL + (idx / 14) * pw;
+        const py = padT + ph - (val / maxY) * ph;
+        tctx.fillStyle = idx === alertIdx ? "#22c55e" : "#ef4444";
+        tctx.beginPath(); tctx.arc(px, py, idx === alertIdx ? 6 : 4, 0, Math.PI * 2); tctx.fill();
+        tctx.fillStyle = "#cbd5e1"; tctx.font = "11px sans-serif";
+        tctx.fillText(String(idx), px - 4, tc.height - 14);
+      });
+    }
+    document.getElementById("runTimelineBtn").addEventListener("click", runTimeline);
+    runTimeline();
+
+    // ---- Tab 5: Slide 8 Grouped Bar Chart ----
+    function drawMetricsChart() {
+      const mc = document.getElementById("metricsCanvas");
+      const mctx = mc.getContext("2d");
+      mctx.clearRect(0, 0, mc.width, mc.height);
+      const labels = ["Precision", "Recall", "mAP@0.5"];
+      const fireVals = [0.88, 0.82, 0.87];
+      const smokeVals = [0.85, 0.79, 0.84];
+
+      const padL = 60, padR = 30, padT = 36, padB = 56;
+      const pw = mc.width - padL - padR, ph = mc.height - padT - padB;
+
+      // Grid
+      mctx.strokeStyle = "#334155";
+      mctx.lineWidth = 1;
+      [0, 0.25, 0.5, 0.75, 1.0].forEach((v) => {
+        const py = padT + ph - v * ph;
+        mctx.beginPath(); mctx.moveTo(padL, py); mctx.lineTo(mc.width - padR, py); mctx.stroke();
+        mctx.fillStyle = "#94a3b8"; mctx.font = "12px sans-serif";
+        mctx.fillText(v.toFixed(2), 18, py + 4);
+      });
+
+      const groupW = pw / labels.length;
+      const barW = 54;
+      labels.forEach((lbl, i) => {
+        const cx = padL + groupW * i + groupW / 2;
+        const fh = fireVals[i] * ph;
+        const sh = smokeVals[i] * ph;
+
+        mctx.fillStyle = "#f29b91";
+        mctx.fillRect(cx - barW - 6, padT + ph - fh, barW, fh);
+        mctx.fillStyle = "#f8fafc"; mctx.font = "600 13px sans-serif"; mctx.textAlign = "center";
+        mctx.fillText(fireVals[i].toFixed(2), cx - barW / 2 - 6, padT + ph - fh - 7);
+
+        mctx.fillStyle = "#9cb6e0";
+        mctx.fillRect(cx + 6, padT + ph - sh, barW, sh);
+        mctx.fillStyle = "#f8fafc";
+        mctx.fillText(smokeVals[i].toFixed(2), cx + barW / 2 + 6, padT + ph - sh - 7);
+
+        mctx.fillStyle = "#e2e8f0"; mctx.font = "600 14px sans-serif";
+        mctx.fillText(lbl, cx, mc.height - 26);
+      });
+
+      // Legend
+      mctx.textAlign = "left";
+      mctx.fillStyle = "#f29b91"; mctx.fillRect(mc.width / 2 - 80, 10, 14, 14);
+      mctx.fillStyle = "#e2e8f0"; mctx.font = "13px sans-serif"; mctx.fillText("Fire", mc.width / 2 - 60, 22);
+      mctx.fillStyle = "#9cb6e0"; mctx.fillRect(mc.width / 2 + 12, 10, 14, 14);
+      mctx.fillStyle = "#e2e8f0"; mctx.fillText("Smoke", mc.width / 2 + 32, 22);
+    }
+    drawMetricsChart();
+  </script>
+</body>
+</html>
